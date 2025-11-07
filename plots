@@ -1,0 +1,23 @@
+// Install: npm install xlsx plotly.js
+const XLSX = require("xlsx");
+const Plotly = require("plotly.js-dist");
+
+// Load workbook (Node.js)
+const workbook = XLSX.readFile("IRP-2025-Seagrass-Data.xlsx");
+const ws = workbook.Sheets["Seagrass Core"];
+const data = XLSX.utils.sheet_to_json(ws);
+
+// Prepare data
+const sites = [...new Set(data.map(row => row['location']))];
+const organs = ["LEAVES", "ROOTS", "RHYZOMES"];
+let traces = organs.map(organ => ({
+    x: sites,
+    y: sites.map(site => {
+        let rows = data.filter(r => r['location'] === site && r['type'] === organ);
+        return rows.reduce((sum, r) => sum + Number(r['wet weight g'] || 0), 0);
+    }),
+    name: organ,
+    type: 'bar'
+}));
+
+Plotly.newPlot('biomassBar', traces, {barmode: "group", title: "Seagrass Wet Biomass by Site and Organ"});
